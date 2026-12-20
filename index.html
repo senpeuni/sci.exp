@@ -1,0 +1,1840 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KHTN Lab - Phòng Thí Nghiệm Ảo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --primary: #0284c7;
+      --primary-dark: #0369a1;
+      --bg-light: #f8fafc;
+      --canvas-bg: #0f172a;
+    }
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    }
+    body {
+      background-color: var(--bg-light);
+      color: #0f172a;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+    /* Custom Range Slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #0284c7;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(2, 132, 199, 0.45);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    /* Wavelength spectrum slider track */
+    #wavelengthSlider {
+      background: linear-gradient(90deg, #7c3aed 0%, #2563eb 20%, #06b6d4 38%, #22c55e 54%, #eab308 70%, #f97316 84%, #ef4444 100%);
+    }
+    /* Toggle Switch */
+    .toggle-switch {
+      position: relative;
+      display: inline-block;
+      width: 40px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .toggle-slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #cbd5e1;
+      transition: 0.25s;
+      border-radius: 999px;
+    }
+    .toggle-slider:before {
+      position: absolute;
+      content: "";
+      height: 16px;
+      width: 16px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: 0.25s;
+      border-radius: 50%;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    }
+    .toggle-switch input:checked + .toggle-slider {
+      background-color: #0284c7;
+    }
+    .toggle-switch input:checked + .toggle-slider:before {
+      transform: translateX(18px);
+    }
+    /* Canvas container */
+    #simCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+    #simCanvas:active {
+      cursor: grabbing;
+    }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    /* Toast animation */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-anim {
+      animation: fadeSlideUp 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== 1. THANH ĐIỀU HƯỚNG TRÊN CÙNG ==================== -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-3">
+      <!-- Logo -->
+      <button onclick="openExperiment('vat-li', 'anh-sang', 'khuc-xa-anh-sang')" class="flex items-center gap-2.5 text-left group focus:outline-none">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-blue-700 flex items-center justify-center text-white shadow-md group-hover:scale-105 transition">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 3h6M10 3v6.5L4.5 19a1.5 1.5 0 0 0 1.3 2.25h12.4a1.5 1.5 0 0 0 1.3-2.25L14 9.5V3" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M7.5 15h9" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="leading-tight">
+          <div class="font-extrabold text-slate-900 text-base sm:text-lg tracking-tight">KHTN Lab</div>
+          <div class="text-[11px] font-medium text-sky-600 hidden sm:block">Phòng Thí Nghiệm Ảo</div>
+        </div>
+      </button>
+
+      <!-- 5 Nút chọn môn học -->
+      <nav id="subjectNav" class="flex items-center gap-1 sm:gap-1.5 overflow-x-auto py-1 no-scrollbar">
+        <!-- Render bằng JS -->
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== NỘI DUNG CHÍNH ==================== -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-5 py-4 pb-24">
+
+    <!-- GIAO DIỆN 1: DANH MỤC CHỦ ĐỀ & THÍ NGHIỆM (SẮP XẾP A-Z) -->
+    <section id="catalogView" class="hidden">
+      <div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <div>
+          <span id="catalogSubjectBadge" class="inline-block text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-sky-100 text-sky-700 mb-2">Môn học</span>
+          <h1 id="catalogTitle" class="text-2xl sm:text-3xl font-extrabold text-slate-900">Danh mục chủ đề</h1>
+          <p class="text-sm text-slate-500 mt-1">Các chủ đề được sắp xếp theo thứ tự chữ cái (A–Z). Chọn một thí nghiệm sẵn sàng để bắt đầu thực hành.</p>
+        </div>
+        <button onclick="openExperiment('vat-li', 'anh-sang', 'khuc-xa-anh-sang')" class="self-start sm:self-center px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold shadow-sm transition flex items-center gap-2">
+          <span>Mở thí nghiệm mẫu: Khúc xạ ánh sáng</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <div id="topicsContainer" class="space-y-6">
+        <!-- Render danh sách chủ đề A-Z bằng JS -->
+      </div>
+    </section>
+
+    <!-- GIAO DIỆN 2: KHÔNG GIAN THỰC HÀNH THÍ NGHIỆM -->
+    <section id="labView">
+      <!-- Breadcrumb -->
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2 text-sm text-slate-600">
+          <button onclick="openSubjectCatalog('vat-li')" class="hover:text-sky-600 font-medium transition">Vật lí</button>
+          <span class="text-slate-400">›</span>
+          <button onclick="openSubjectCatalog('vat-li')" class="hover:text-sky-600 font-medium transition">Ánh sáng</button>
+          <span class="text-slate-400">›</span>
+          <span class="font-bold text-slate-900 bg-sky-50 text-sky-700 px-2.5 py-0.5 rounded-lg border border-sky-200">Khúc xạ ánh sáng</span>
+        </div>
+        <div class="text-xs text-slate-500 hidden md:flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          Mô phỏng thời gian thực • Định luật Snell &amp; Fresnel
+        </div>
+      </div>
+
+      <!-- PHẦN TRÊN: KHÔNG GIAN MÔ PHỎNG (2/3) + BẢNG ĐIỀU KHIỂN (1/3) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+
+        <!-- VÙNG GIỮA: KHÔNG GIAN MÔ PHỎNG (8/12 = 2/3) -->
+        <div class="lg:col-span-8 bg-[#0f172a] rounded-2xl border border-slate-700/80 shadow-lg overflow-hidden relative flex flex-col min-h-[440px] sm:min-h-[540px] lg:min-h-[600px]">
+          <!-- Thanh chọn nhanh góc nhìn & căn thước -->
+          <div class="absolute top-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+            <div class="flex items-center gap-1 bg-slate-900/85 backdrop-blur-md p-1 rounded-xl border border-slate-700 pointer-events-auto shadow">
+              <button id="view2DBtn" onclick="setCameraPreset('2d')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition bg-sky-600 text-white">Chính diện 2D</button>
+              <button id="view3DBtn" onclick="setCameraPreset('3d')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white hover:bg-slate-800">Phối cảnh 3D</button>
+              <button id="viewTopBtn" onclick="setCameraPreset('top')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white hover:bg-slate-800">Từ trên nghiêng</button>
+            </div>
+            <div class="flex items-center gap-1.5 pointer-events-auto">
+              <button onclick="snapProtractorToOrigin()" class="px-2.5 py-1.5 rounded-xl bg-slate-900/85 hover:bg-slate-800 text-sky-300 border border-slate-700 text-xs font-semibold backdrop-blur-md transition flex items-center gap-1.5 shadow" title="Đưa thước đo độ về đúng điểm tới I">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
+                <span>Gắn thước vào tâm I</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Canvas mô phỏng -->
+          <div id="canvasWrapper" class="flex-1 w-full h-full relative">
+            <canvas id="simCanvas"></canvas>
+          </div>
+
+          <!-- Chú thích hướng dẫn thao tác -->
+          <div class="absolute bottom-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+            <div class="bg-slate-900/80 backdrop-blur-md text-slate-300 text-[11px] sm:text-xs px-3 py-1.5 rounded-xl border border-slate-700/80">
+              💡 Kéo <b>đèn laser</b>, <b>thước đo độ</b>, <b>cảm biến</b> hoặc kéo nền (chế độ 3D) để xoay góc nhìn
+            </div>
+            <div id="tirCanvasBadge" class="hidden bg-rose-600/95 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-lg animate-pulse">
+              ⚡ PHẢN XẠ TOÀN PHẦN
+            </div>
+          </div>
+        </div>
+
+        <!-- BẢNG ĐIỀU KHIỂN BÊN PHẢI (4/12 = 1/3) -->
+        <aside class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-col justify-between gap-4">
+          <div class="space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h2 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>
+                Bảng điều khiển thông số
+              </h2>
+              <!-- Công tắc Laser -->
+              <label class="flex items-center gap-2 cursor-pointer select-none">
+                <span class="text-xs font-semibold text-slate-700">Nguồn Laser</span>
+                <span class="toggle-switch">
+                  <input type="checkbox" id="laserToggle" checked onchange="state.laserOn = this.checked" />
+                  <span class="toggle-slider"></span>
+                </span>
+              </label>
+            </div>
+
+            <!-- Thanh trượt Góc tới i -->
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/70">
+              <div class="flex justify-between items-center mb-1.5">
+                <label for="angleSlider" class="text-xs font-bold text-slate-700">Góc tới (i)</label>
+                <span id="angleVal" class="text-sm font-extrabold text-sky-700 bg-sky-100 px-2 py-0.5 rounded-md">45.0°</span>
+              </div>
+              <input type="range" id="angleSlider" min="0" max="89" step="0.5" value="45" oninput="updateAngleFromSlider(this.value)" />
+              <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                <span>0° (vuông góc)</span>
+                <span>45°</span>
+                <span>89° (sát mặt)</span>
+              </div>
+            </div>
+
+            <!-- Môi trường 1 -->
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/70 space-y-2">
+              <div class="flex justify-between items-center">
+                <label for="n1Slider" class="text-xs font-bold text-slate-700">Môi trường 1 (trên): <span id="mat1Name" class="text-sky-600">Không khí</span></label>
+                <span id="n1Val" class="text-xs font-extrabold text-slate-800 bg-white border border-slate-200 px-2 py-0.5 rounded-md">n₁ = 1.00</span>
+              </div>
+              <input type="range" id="n1Slider" min="1.00" max="2.42" step="0.01" value="1.00" oninput="updateN1(this.value)" />
+              <div class="flex flex-wrap gap-1 pt-0.5" id="mat1Buttons"></div>
+            </div>
+
+            <!-- Môi trường 2 -->
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/70 space-y-2">
+              <div class="flex justify-between items-center">
+                <label for="n2Slider" class="text-xs font-bold text-slate-700">Môi trường 2 (dưới): <span id="mat2Name" class="text-sky-600">Nước</span></label>
+                <span id="n2Val" class="text-xs font-extrabold text-slate-800 bg-white border border-slate-200 px-2 py-0.5 rounded-md">n₂ = 1.33</span>
+              </div>
+              <input type="range" id="n2Slider" min="1.00" max="2.42" step="0.01" value="1.33" oninput="updateN2(this.value)" />
+              <div class="flex flex-wrap gap-1 pt-0.5" id="mat2Buttons"></div>
+            </div>
+
+            <!-- Bước sóng ánh sáng -->
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/70">
+              <div class="flex justify-between items-center mb-1.5">
+                <label for="wavelengthSlider" class="text-xs font-bold text-slate-700">Bước sóng ánh sáng (λ)</label>
+                <span class="flex items-center gap-1.5 text-xs font-bold text-slate-800">
+                  <span id="colorDot" class="w-3 h-3 rounded-full inline-block shadow-sm" style="background:#ef4444"></span>
+                  <span id="wavelengthVal">650 nm</span>
+                </span>
+              </div>
+              <input type="range" id="wavelengthSlider" min="380" max="700" step="1" value="650" oninput="updateWavelength(this.value)" />
+            </div>
+
+            <!-- Các công tắc hiển thị -->
+            <div class="grid grid-cols-2 gap-x-3 gap-y-2.5 pt-1 text-xs font-medium text-slate-700">
+              <label class="flex items-center justify-between bg-slate-50 px-2.5 py-2 rounded-xl border border-slate-200/60 cursor-pointer">
+                <span>Pháp tuyến NN'</span>
+                <span class="toggle-switch"><input type="checkbox" id="normalToggle" checked onchange="state.showNormal = this.checked" /><span class="toggle-slider"></span></span>
+              </label>
+              <label class="flex items-center justify-between bg-slate-50 px-2.5 py-2 rounded-xl border border-slate-200/60 cursor-pointer">
+                <span>Góc &amp; số đo</span>
+                <span class="toggle-switch"><input type="checkbox" id="anglesToggle" checked onchange="state.showAngles = this.checked" /><span class="toggle-slider"></span></span>
+              </label>
+              <label class="flex items-center justify-between bg-slate-50 px-2.5 py-2 rounded-xl border border-slate-200/60 cursor-pointer">
+                <span>Thước đo độ</span>
+                <span class="toggle-switch"><input type="checkbox" id="protractorToggle" checked onchange="state.showProtractor = this.checked" /><span class="toggle-slider"></span></span>
+              </label>
+              <label class="flex items-center justify-between bg-slate-50 px-2.5 py-2 rounded-xl border border-slate-200/60 cursor-pointer">
+                <span>Tia phản xạ</span>
+                <span class="toggle-switch"><input type="checkbox" id="reflectedToggle" checked onchange="state.showReflected = this.checked" /><span class="toggle-slider"></span></span>
+              </label>
+              <label class="col-span-2 flex items-center justify-between bg-slate-50 px-2.5 py-2 rounded-xl border border-slate-200/60 cursor-pointer">
+                <span>Cảm biến đo cường độ sáng (Light Meter)</span>
+                <span class="toggle-switch"><input type="checkbox" id="meterToggle" checked onchange="state.showMeter = this.checked" /><span class="toggle-slider"></span></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Nút Làm lại & Quay lại -->
+          <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-100">
+            <button onclick="resetExperiment()" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Làm lại
+            </button>
+            <button onclick="openSubjectCatalog('vat-li')" class="py-2.5 px-3 rounded-xl bg-white hover:bg-sky-50 text-sky-700 border border-sky-200 font-semibold text-sm transition flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Quay lại
+            </button>
+          </div>
+        </aside>
+      </div>
+
+      <!-- PHẦN DƯỚI: BẢNG GHI SỐ LIỆU, BIỂU ĐỒ, KẾT QUẢ -->
+      <div class="mt-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+        <!-- Thanh kết quả đo trực tiếp (Live Readout) -->
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5 flex-1">
+            <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200/70">
+              <div class="text-[11px] text-slate-500 font-medium">Góc tới (i)</div>
+              <div id="liveI" class="text-base font-extrabold text-slate-900">45.0°</div>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200/70" id="liveRBox">
+              <div class="text-[11px] text-slate-500 font-medium">Góc khúc xạ (r)</div>
+              <div id="liveR" class="text-base font-extrabold text-sky-700">32.1°</div>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200/70">
+              <div class="text-[11px] text-slate-500 font-medium">sin(i)</div>
+              <div id="liveSinI" class="text-base font-bold text-slate-800">0.707</div>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200/70">
+              <div class="text-[11px] text-slate-500 font-medium">sin(r)</div>
+              <div id="liveSinR" class="text-base font-bold text-slate-800">0.532</div>
+            </div>
+            <div class="bg-sky-50 rounded-xl p-2.5 border border-sky-200/80">
+              <div class="text-[11px] text-sky-700 font-semibold">sin(i) / sin(r)</div>
+              <div id="liveRatio" class="text-base font-extrabold text-sky-700">1.330</div>
+            </div>
+            <div class="bg-emerald-50 rounded-xl p-2.5 border border-emerald-200/80">
+              <div class="text-[11px] text-emerald-700 font-semibold">Tỉ số n₂ / n₁</div>
+              <div id="liveNRatio" class="text-base font-extrabold text-emerald-700">1.330</div>
+            </div>
+          </div>
+
+          <!-- Nút ghi kết quả & chuyển chế độ đồ thị -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="recordMeasurement()" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold text-sm shadow-sm transition flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
+              Ghi kết quả
+            </button>
+            <button onclick="clearMeasurements()" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 font-semibold text-sm transition">
+              Xóa bảng
+            </button>
+            <div class="flex items-center bg-slate-100 p-1 rounded-xl">
+              <button id="chartModeSin" onclick="setChartMode('sin')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-sky-700 shadow-sm transition">Đồ thị sin(i) – sin(r)</button>
+              <button id="chartModeAngle" onclick="setChartMode('angle')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Đồ thị r theo i</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hiển thị song song Bảng số liệu & Đồ thị -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-4">
+          <!-- Bảng số liệu -->
+          <div class="lg:col-span-7 overflow-x-auto">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-sm font-bold text-slate-800">Bảng ghi số liệu thực nghiệm (<span id="recordCount">0</span> mẫu)</h3>
+              <span class="text-xs text-slate-400">Nhấn "Ghi kết quả" ở nhiều góc tới khác nhau để lập đồ thị</span>
+            </div>
+            <div class="border border-slate-200 rounded-xl overflow-hidden max-h-[260px] overflow-y-auto">
+              <table class="w-full text-xs text-left">
+                <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200 sticky top-0">
+                  <tr>
+                    <th class="py-2.5 px-2.5">STT</th>
+                    <th class="py-2.5 px-2.5">n₁ → n₂</th>
+                    <th class="py-2.5 px-2.5">i (°)</th>
+                    <th class="py-2.5 px-2.5">r (°)</th>
+                    <th class="py-2.5 px-2.5">sin(i)</th>
+                    <th class="py-2.5 px-2.5">sin(r)</th>
+                    <th class="py-2.5 px-2.5">sin(i)/sin(r)</th>
+                    <th class="py-2.5 px-2.5">Ghi chú</th>
+                    <th class="py-2.5 px-2"></th>
+                  </tr>
+                </thead>
+                <tbody id="dataTableBody" class="divide-y divide-slate-100 text-slate-700">
+                  <tr>
+                    <td colspan="9" class="py-8 text-center text-slate-400">Chưa có dữ liệu. Hãy điều chỉnh góc tới và nhấn <b>"Ghi kết quả"</b>.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Biểu đồ / Đồ thị -->
+          <div class="lg:col-span-5 flex flex-col">
+            <div class="flex items-center justify-between mb-2">
+              <h3 id="chartTitle" class="text-sm font-bold text-slate-800">Đồ thị tuyến tính sin(i) theo sin(r)</h3>
+              <span class="text-[11px] text-slate-500">Đường nét đứt: Lý thuyết • Chấm tròn: Thực nghiệm</span>
+            </div>
+            <div class="flex-1 min-h-[240px] bg-slate-50 rounded-xl border border-slate-200 p-2 relative">
+              <canvas id="chartCanvas" class="w-full h-full block"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== CỤM NÚT GÓC DƯỚI ==================== -->
+  <div class="fixed bottom-4 right-4 left-4 sm:left-auto z-30 flex flex-wrap items-center justify-center sm:justify-end gap-2 pointer-events-none">
+    <button onclick="openModal('knowledge')" class="pointer-events-auto px-4 py-2.5 rounded-xl bg-white hover:bg-sky-50 text-slate-800 border border-slate-200 shadow-lg font-semibold text-xs sm:text-sm transition flex items-center gap-2">
+      <span class="w-6 h-6 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center font-bold">📘</span>
+      Kiến thức trọng tâm
+    </button>
+    <button onclick="openModal('explain')" class="pointer-events-auto px-4 py-2.5 rounded-xl bg-white hover:bg-amber-50 text-slate-800 border border-slate-200 shadow-lg font-semibold text-xs sm:text-sm transition flex items-center gap-2">
+      <span class="w-6 h-6 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center font-bold">💡</span>
+      Giải thích hiện tượng
+    </button>
+    <button onclick="openModal('quiz')" class="pointer-events-auto px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white shadow-lg font-semibold text-xs sm:text-sm transition flex items-center gap-2">
+      <span class="w-6 h-6 rounded-lg bg-white/20 text-white flex items-center justify-center font-bold">✅</span>
+      Giải thích đáp án
+    </button>
+  </div>
+
+  <!-- ==================== MODAL CHUNG ==================== -->
+  <div id="modalBackdrop" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-5" onclick="if(event.target===this) closeModal()">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden border border-slate-200">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+        <h3 id="modalTitle" class="font-extrabold text-lg text-slate-900">Tiêu đề</h3>
+        <button onclick="closeModal()" class="w-8 h-8 rounded-lg hover:bg-slate-200/80 flex items-center justify-center text-slate-500 transition">✕</button>
+      </div>
+      <div id="modalBody" class="p-5 overflow-y-auto space-y-4 text-sm text-slate-700 leading-relaxed">
+        <!-- Nội dung modal -->
+      </div>
+      <div class="px-5 py-3 border-t border-slate-100 bg-slate-50/70 flex justify-end">
+        <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast thông báo -->
+  <div id="toastContainer" class="fixed top-20 right-4 z-50 space-y-2 pointer-events-none"></div>
+
+  <script>
+    /* =========================================================================
+       1. DỮ LIỆU DANH MỤC 5 MÔN HỌC & CHỦ ĐỀ (SẮP XẾP A-Z CHUẨN TIẾNG VIỆT)
+    ========================================================================= */
+    const SUBJECTS_DATA = [
+      {
+        id: 'vat-li',
+        name: 'Vật lí',
+        icon: '⚡',
+        topics: [
+          {
+            id: 'anh-sang',
+            name: 'Ánh sáng',
+            experiments: [
+              { id: 'khuc-xa-anh-sang', name: 'Khúc xạ ánh sáng', ready: true, desc: 'Khảo sát sự đổi hướng tia sáng qua mặt phân cách 2 môi trường, định luật Snell, Fresnel và phản xạ toàn phần.' },
+              { id: 'phan-xa-anh-sang', name: 'Phản xạ ánh sáng', ready: false, desc: 'Kiểm chứng định luật phản xạ ánh sáng trên gương phẳng và gương cầu.' },
+              { id: 'phan-xa-toan-phan', name: 'Phản xạ toàn phần', ready: false, desc: 'Tìm góc giới hạn và ứng dụng truyền tín hiệu trong sợi cáp quang.' },
+              { id: 'tan-sac-anh-sang', name: 'Tán sắc ánh sáng qua lăng kính', ready: false, desc: 'Quan sát chùm sáng trắng tách thành dải màu cầu vồng qua lăng kính thủy tinh.' },
+              { id: 'thau-kinh', name: 'Thấu kính hội tụ & phân kì', ready: false, desc: 'Khảo sát đường truyền tia sáng và sự tạo ảnh qua thấu kính mỏng.' }
+            ]
+          },
+          {
+            id: 'co-hoc',
+            name: 'Cơ học',
+            experiments: [
+              { id: 'chuyen-dong-thang-deu', name: 'Chuyển động thẳng đều', ready: false, desc: 'Đo tốc độ trung bình và vẽ đồ thị quãng đường – thời gian.' },
+              { id: 'ac-si-met', name: 'Định luật Ác-si-mét', ready: false, desc: 'Khảo sát lực đẩy Ác-si-mét và điều kiện nổi/chìm của vật trong chất lỏng.' },
+              { id: 'don-bay', name: 'Đòn bẩy', ready: false, desc: 'Thử nghiệm cân bằng mô-men lực với các cánh tay đòn khác nhau.' }
+            ]
+          },
+          {
+            id: 'dien-hoc',
+            name: 'Điện học',
+            experiments: [
+              { id: 'dinh-luat-om', name: 'Định luật Ôm', ready: false, desc: 'Khảo sát mối quan hệ giữa cường độ dòng điện, hiệu điện thế và điện trở.' },
+              { id: 'mach-dien', name: 'Mạch điện nối tiếp & song song', ready: false, desc: 'Lắp ráp mạch điện và đo điện áp, dòng điện tại các nhánh.' }
+            ]
+          },
+          {
+            id: 'nhiet-hoc',
+            name: 'Nhiệt học',
+            experiments: [
+              { id: 'dan-nhiet', name: 'Sự dẫn nhiệt', ready: false, desc: 'So sánh khả năng dẫn nhiệt của đồng, nhôm, sắt và thủy tinh.' },
+              { id: 'no-vi-nhiet', name: 'Sự nở vì nhiệt', ready: false, desc: 'Quan sát sự giãn nở của chất rắn, lỏng, khí khi tăng nhiệt độ.' }
+            ]
+          },
+          {
+            id: 'tu-hoc',
+            name: 'Từ học',
+            experiments: [
+              { id: 'tu-truong-ong-day', name: 'Từ trường ống dây', ready: false, desc: 'Quan sát đường sức từ và quy tắc nắm tay phải.' },
+              { id: 'nam-cham-dien', name: 'Nam châm điện', ready: false, desc: 'Thay đổi số vòng dây và cường độ dòng điện để tăng lực hút nam châm.' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'hoa-hoc',
+        name: 'Hóa học',
+        icon: '🧪',
+        topics: [
+          { id: 'axit-bazo-muoi', name: 'Axit - Bazơ - Muối', experiments: [
+            { id: 'ph-quy-tim', name: 'Thử độ pH & Chất chỉ thị màu', ready: false, desc: 'Nhận biết dung dịch axit, bazơ, trung tính bằng quỳ tím và phenolphtalein.' },
+            { id: 'phan-ung-trung-hoa', name: 'Phản ứng trung hòa', ready: false, desc: 'Chuẩn độ dung dịch NaOH bằng HCl và theo dõi đường cong pH.' }
+          ]},
+          { id: 'kim-loai-phi-kim', name: 'Kim loại & Phi kim', experiments: [
+            { id: 'day-hoat-dong', name: 'Dãy hoạt động hóa học của kim loại', ready: false, desc: 'So sánh mức độ phản ứng của Zn, Fe, Cu với dung dịch axit và muối.' }
+          ]},
+          { id: 'phan-ung-hoa-hoc', name: 'Phản ứng hóa học', experiments: [
+            { id: 'bao-toan-khoi-luong', name: 'Định luật bảo toàn khối lượng', ready: false, desc: 'Cân khối lượng trước và sau phản ứng trong bình kín.' }
+          ]},
+          { id: 'toc-do-phan-ung', name: 'Tốc độ phản ứng', experiments: [
+            { id: 'yeu-to-toc-do', name: 'Ảnh hưởng của nhiệt độ & nồng độ', ready: false, desc: 'Đo tốc độ thoát khí H₂ khi thay đổi nồng độ axit và kích thước hạt.' }
+          ]}
+        ]
+      },
+      {
+        id: 'sinh-hoc',
+        name: 'Sinh học',
+        icon: '🧬',
+        topics: [
+          { id: 'di-truyen-hoc', name: 'Di truyền học', experiments: [
+            { id: 'quy-luat-menden', name: 'Lai một cặp tính trạng (Menđen)', ready: false, desc: 'Mô phỏng tỉ lệ kiểu gen, kiểu hình qua các thế hệ F1, F2.' }
+          ]},
+          { id: 'quang-hop-ho-hap', name: 'Quang hợp & Hô hấp', experiments: [
+            { id: 'quang-hop-rong-duoi-cho', name: 'Đếm bọt khí O₂ ở rong đuôi chó', ready: false, desc: 'Thay đổi cường độ ánh sáng và nồng độ CO₂ để đo tốc độ quang hợp.' }
+          ]},
+          { id: 'te-bao', name: 'Tế bào & Kính hiển vi', experiments: [
+            { id: 'kinh-hien-vi', name: 'Quan sát tế bào biểu bì hành tây', ready: false, desc: 'Điều chỉnh ốc sơ cấp, vi cấp và độ phóng đại vật kính.' }
+          ]},
+          { id: 'tuan-hoan', name: 'Tuần hoàn & Trao đổi chất', experiments: [
+            { id: 'nhip-tim', name: 'Mô phỏng vòng tuần hoàn máu', ready: false, desc: 'Quan sát sự lưu thông máu giàu O₂ và CO₂ qua tim và phổi.' }
+          ]}
+        ]
+      },
+      {
+        id: 'cong-nghe',
+        name: 'Công nghệ',
+        icon: '💻',
+        topics: [
+          { id: 'dien-tu-co-ban', name: 'Điện tử cơ bản', experiments: [
+            { id: 'cong-logic', name: 'Cổng logic AND, OR, NOT', ready: false, desc: 'Lắp mạch logic số và kiểm chứng bảng chân trị.' }
+          ]},
+          { id: 'mach-dien-gia-dinh', name: 'Mạch điện gia đình', experiments: [
+            { id: 'cau-thang', name: 'Mạch đèn cầu thang 2 công tắc 3 cực', ready: false, desc: 'Đấu nối và kiểm thử bật tắt đèn từ hai tầng.' }
+          ]},
+          { id: 'tu-dong-hoa', name: 'Tự động hóa & Cảm biến', experiments: [
+            { id: 'cam-bien-anh-sang', name: 'Đèn đường tự động bằng quang trở', ready: false, desc: 'Điều chỉnh độ sáng môi trường để kích hoạt rơ-le bật đèn.' }
+          ]}
+        ]
+      },
+      {
+        id: 'ki-thuat',
+        name: 'Kĩ thuật',
+        icon: '⚙️',
+        topics: [
+          { id: 'co-khi', name: 'Cơ khí & Truyền động', experiments: [
+            { id: 'banh-rang', name: 'Bộ truyền động bánh răng', ready: false, desc: 'Tính tỉ số truyền và tốc độ quay khi thay đổi số răng.' }
+          ]},
+          { id: 'ket-cau', name: 'Kết cấu chịu lực', experiments: [
+            { id: 'cau-gian', name: 'Thử tải cầu giàn tam giác', ready: false, desc: 'Phân tích lực kéo – nén trên các thanh giàn khi xe đi qua.' }
+          ]},
+          { id: 've-ki-thuat', name: 'Vẽ kĩ thuật 3D', experiments: [
+            { id: 'hinh-chieu', name: 'Ba hình chiếu vuông góc', ready: false, desc: 'Xoay khối vật thể 3D và quan sát hình chiếu đứng, bằng, cạnh.' }
+          ]}
+        ]
+      }
+    ];
+
+    let activeSubjectId = 'vat-li';
+
+    /* =========================================================================
+       2. ĐIỀU HƯỚNG & HIỂN THỊ DANH MỤC
+    ========================================================================= */
+    function renderSubjectNav() {
+      const nav = document.getElementById('subjectNav');
+      nav.innerHTML = SUBJECTS_DATA.map(sub => {
+        const isActive = sub.id === activeSubjectId;
+        return `
+          <button onclick="openSubjectCatalog('${sub.id}')"
+            class="px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5 ${
+              isActive
+                ? 'bg-sky-600 text-white shadow-sm'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+            }">
+            <span>${sub.icon}</span>
+            <span>${sub.name}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function openSubjectCatalog(subjectId) {
+      activeSubjectId = subjectId;
+      renderSubjectNav();
+
+      const subject = SUBJECTS_DATA.find(s => s.id === subjectId);
+      if (!subject) return;
+
+      document.getElementById('labView').classList.add('hidden');
+      document.getElementById('catalogView').classList.remove('hidden');
+
+      document.getElementById('catalogSubjectBadge').textContent = `${subject.icon} Môn ${subject.name}`;
+      document.getElementById('catalogTitle').textContent = `Các chủ đề môn ${subject.name} (A–Z)`;
+
+      // Sắp xếp chủ đề theo thứ tự chữ cái tiếng Việt
+      const sortedTopics = [...subject.topics].sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+
+      const container = document.getElementById('topicsContainer');
+      container.innerHTML = sortedTopics.map(topic => `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3.5 pb-2.5 border-b border-slate-100">
+            <h2 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>
+              ${topic.name}
+            </h2>
+            <span class="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">${topic.experiments.length} thí nghiệm</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            ${topic.experiments.map(exp => `
+              <div class="rounded-xl border p-4 flex flex-col justify-between transition ${
+                exp.ready
+                  ? 'border-sky-200 bg-sky-50/40 hover:border-sky-400 hover:shadow-md cursor-pointer'
+                  : 'border-slate-200 bg-slate-50/60 opacity-85'
+              }" ${exp.ready ? `onclick="openExperiment('${subject.id}', '${topic.id}', '${exp.id}')"` : ''}>
+                <div>
+                  <div class="flex items-center justify-between gap-2 mb-2">
+                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                      exp.ready ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'
+                    }">
+                      ${exp.ready ? '● Sẵn sàng thực hành' : 'Sắp ra mắt'}
+                    </span>
+                  </div>
+                  <h3 class="font-bold text-slate-900 text-sm sm:text-base mb-1">${exp.name}</h3>
+                  <p class="text-xs text-slate-600 leading-relaxed">${exp.desc}</p>
+                </div>
+                <div class="mt-4 pt-2 border-t border-slate-200/60 flex justify-end">
+                  ${exp.ready
+                    ? `<span class="text-xs font-bold text-sky-700 flex items-center gap-1">Mở phòng thí nghiệm →</span>`
+                    : `<span class="text-xs font-medium text-slate-400">Đang phát triển</span>`
+                  }
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openExperiment(subjectId, topicId, expId) {
+      activeSubjectId = subjectId;
+      renderSubjectNav();
+      document.getElementById('catalogView').classList.add('hidden');
+      document.getElementById('labView').classList.remove('hidden');
+      resizeCanvases();
+      drawChart();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /* =========================================================================
+       3. TRẠNG THÁI & VẬT LÍ HỌC (KHÚC XẠ ÁNH SÁNG - SNELL & FRESNEL)
+    ========================================================================= */
+    const MATERIALS = [
+      { name: 'Không khí', n: 1.00, color: 'rgba(148, 163, 184, 0.08)', border: 'rgba(148, 163, 184, 0.25)' },
+      { name: 'Nước', n: 1.33, color: 'rgba(14, 165, 233, 0.24)', border: 'rgba(56, 189, 248, 0.55)' },
+      { name: 'Dầu', n: 1.47, color: 'rgba(234, 179, 8, 0.20)', border: 'rgba(250, 204, 21, 0.5)' },
+      { name: 'Thủy tinh', n: 1.50, color: 'rgba(99, 102, 241, 0.24)', border: 'rgba(129, 140, 248, 0.55)' },
+      { name: 'Kim cương', n: 2.42, color: 'rgba(192, 132, 252, 0.28)', border: 'rgba(216, 180, 254, 0.65)' }
+    ];
+
+    const state = {
+      angleDeg: 45.0,
+      n1: 1.00,
+      n2: 1.33,
+      wavelength: 650,
+      laserOn: true,
+      showNormal: true,
+      showAngles: true,
+      showProtractor: true,
+      showReflected: true,
+      showMeter: true,
+      // Camera 3D
+      viewMode: '2d',
+      yaw: 0,
+      pitch: 0,
+      targetYaw: 0,
+      targetPitch: 0,
+      // Vị trí dụng cụ (tọa độ tương đối so với tâm I)
+      protractor: { x: 0, y: 0 },
+      meter: { x: 165, y: 95 },
+      // Dữ liệu đo & biểu đồ
+      records: [],
+      chartMode: 'sin'
+    };
+
+    function getMaterialInfo(nVal) {
+      const exact = MATERIALS.find(m => Math.abs(m.n - nVal) < 0.005);
+      if (exact) return exact;
+      // Nội suy màu theo chiết suất
+      const alpha = Math.min(0.36, 0.08 + (nVal - 1) * 0.16);
+      return {
+        name: 'Tùy chỉnh',
+        n: nVal,
+        color: `rgba(56, 189, 248, ${alpha.toFixed(2)})`,
+        border: 'rgba(125, 211, 252, 0.45)'
+      };
+    }
+
+    function wavelengthToRGB(wl) {
+      let r = 0, g = 0, b = 0;
+      if (wl >= 380 && wl < 440) { r = -(wl - 440) / (440 - 380); g = 0; b = 1; }
+      else if (wl >= 440 && wl < 490) { r = 0; g = (wl - 440) / (490 - 440); b = 1; }
+      else if (wl >= 490 && wl < 510) { r = 0; g = 1; b = -(wl - 510) / (510 - 490); }
+      else if (wl >= 510 && wl < 580) { r = (wl - 510) / (580 - 510); g = 1; b = 0; }
+      else if (wl >= 580 && wl < 645) { r = 1; g = -(wl - 645) / (645 - 580); b = 0; }
+      else if (wl >= 645 && wl <= 700) { r = 1; g = 0; b = 0; }
+      return {
+        r: Math.round(r * 255),
+        g: Math.round(g * 255),
+        b: Math.round(b * 255),
+        css: `rgb(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)})`
+      };
+    }
+
+    function computeOptics() {
+      const iRad = state.angleDeg * Math.PI / 180;
+      const sinI = Math.sin(iRad);
+      const cosI = Math.cos(iRad);
+      const sinR = (state.n1 / state.n2) * sinI;
+
+      let isTIR = false;
+      let rRad = 0;
+      let rDeg = 0;
+      let criticalDeg = null;
+
+      if (state.n1 > state.n2) {
+        criticalDeg = Math.asin(state.n2 / state.n1) * 180 / Math.PI;
+      }
+
+      let R = 0;
+      let T = 1;
+
+      if (sinR >= 1 - 1e-9) {
+        isTIR = true;
+        R = 1;
+        T = 0;
+      } else {
+        rRad = Math.asin(Math.max(0, Math.min(1, sinR)));
+        rDeg = rRad * 180 / Math.PI;
+        const cosR = Math.cos(rRad);
+        if (state.angleDeg < 0.001) {
+          const r0 = (state.n1 - state.n2) / (state.n1 + state.n2);
+          R = r0 * r0;
+        } else {
+          const rs = (state.n1 * cosI - state.n2 * cosR) / (state.n1 * cosI + state.n2 * cosR);
+          const rp = (state.n1 * cosR - state.n2 * cosI) / (state.n1 * cosR + state.n2 * cosI);
+          R = 0.5 * (rs * rs + rp * rp);
+        }
+        R = Math.max(0, Math.min(1, R));
+        T = 1 - R;
+      }
+
+      return { iRad, rRad, rDeg, sinI, sinR, isTIR, criticalDeg, R, T };
+    }
+
+    /* =========================================================================
+       4. CẬP NHẬT BẢNG ĐIỀU KHIỂN & KẾT QUẢ LIVE
+    ========================================================================= */
+    function renderMaterialButtons() {
+      const m1Box = document.getElementById('mat1Buttons');
+      const m2Box = document.getElementById('mat2Buttons');
+      m1Box.innerHTML = MATERIALS.map(m => `
+        <button onclick="updateN1(${m.n})" class="px-2 py-1 rounded-lg text-[11px] font-semibold border transition ${
+          Math.abs(state.n1 - m.n) < 0.005 ? 'bg-sky-600 text-white border-sky-600' : 'bg-white text-slate-600 border-slate-200 hover:border-sky-300'
+        }">${m.name}</button>
+      `).join('');
+      m2Box.innerHTML = MATERIALS.map(m => `
+        <button onclick="updateN2(${m.n})" class="px-2 py-1 rounded-lg text-[11px] font-semibold border transition ${
+          Math.abs(state.n2 - m.n) < 0.005 ? 'bg-sky-600 text-white border-sky-600' : 'bg-white text-slate-600 border-slate-200 hover:border-sky-300'
+        }">${m.name}</button>
+      `).join('');
+    }
+
+    function updateAngleFromSlider(val) {
+      state.angleDeg = parseFloat(val);
+      syncUI();
+    }
+
+    function updateN1(val) {
+      state.n1 = parseFloat(val);
+      document.getElementById('n1Slider').value = state.n1;
+      renderMaterialButtons();
+      syncUI();
+      drawChart();
+    }
+
+    function updateN2(val) {
+      state.n2 = parseFloat(val);
+      document.getElementById('n2Slider').value = state.n2;
+      renderMaterialButtons();
+      syncUI();
+      drawChart();
+    }
+
+    function updateWavelength(val) {
+      state.wavelength = parseInt(val, 10);
+      const col = wavelengthToRGB(state.wavelength);
+      document.getElementById('wavelengthVal').textContent = `${state.wavelength} nm`;
+      document.getElementById('colorDot').style.background = col.css;
+    }
+
+    function syncUI() {
+      const opt = computeOptics();
+      document.getElementById('angleSlider').value = state.angleDeg;
+      document.getElementById('angleVal').textContent = `${state.angleDeg.toFixed(1)}°`;
+      document.getElementById('n1Val').textContent = `n₁ = ${state.n1.toFixed(2)}`;
+      document.getElementById('n2Val').textContent = `n₂ = ${state.n2.toFixed(2)}`;
+      document.getElementById('mat1Name').textContent = getMaterialInfo(state.n1).name;
+      document.getElementById('mat2Name').textContent = getMaterialInfo(state.n2).name;
+
+      document.getElementById('liveI').textContent = `${state.angleDeg.toFixed(1)}°`;
+      document.getElementById('liveSinI').textContent = opt.sinI.toFixed(3);
+      document.getElementById('liveNRatio').textContent = (state.n2 / state.n1).toFixed(3);
+
+      const tirBadge = document.getElementById('tirCanvasBadge');
+      const liveRBox = document.getElementById('liveRBox');
+
+      if (opt.isTIR) {
+        tirBadge.classList.remove('hidden');
+        liveRBox.className = 'bg-rose-50 rounded-xl p-2.5 border border-rose-300';
+        document.getElementById('liveR').innerHTML = `<span class="text-rose-600 text-xs font-extrabold">PXTP (i_gh=${opt.criticalDeg.toFixed(1)}°)</span>`;
+        document.getElementById('liveSinR').textContent = '—';
+        document.getElementById('liveRatio').textContent = '—';
+      } else {
+        tirBadge.classList.add('hidden');
+        liveRBox.className = 'bg-slate-50 rounded-xl p-2.5 border border-slate-200/70';
+        document.getElementById('liveR').innerHTML = `<span class="text-sky-700">${opt.rDeg.toFixed(1)}°</span>`;
+        document.getElementById('liveSinR').textContent = opt.sinR.toFixed(3);
+        // Xử lý an toàn tránh chia cho 0 khi i = 0
+        if (opt.sinR < 1e-6) {
+          document.getElementById('liveRatio').textContent = '— (i=0°)';
+        } else {
+          document.getElementById('liveRatio').textContent = (opt.sinI / opt.sinR).toFixed(3);
+        }
+      }
+    }
+
+    function setCameraPreset(mode) {
+      state.viewMode = mode;
+      if (mode === '2d') { state.targetYaw = 0; state.targetPitch = 0; }
+      else if (mode === '3d') { state.targetYaw = -0.36; state.targetPitch = 0.28; }
+      else if (mode === 'top') { state.targetYaw = -0.22; state.targetPitch = 0.56; }
+
+      ['2d', '3d', 'top'].forEach(m => {
+        const btn = document.getElementById(m === '2d' ? 'view2DBtn' : m === '3d' ? 'view3DBtn' : 'viewTopBtn');
+        if (m === mode) {
+          btn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold transition bg-sky-600 text-white';
+        } else {
+          btn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white hover:bg-slate-800';
+        }
+      });
+    }
+
+    function snapProtractorToOrigin() {
+      state.protractor.x = 0;
+      state.protractor.y = 0;
+      state.showProtractor = true;
+      document.getElementById('protractorToggle').checked = true;
+      showToast('Đã căn tâm thước đo độ trùng với điểm tới I');
+    }
+
+    function resetExperiment() {
+      state.angleDeg = 45.0;
+      state.n1 = 1.00;
+      state.n2 = 1.33;
+      state.wavelength = 650;
+      state.laserOn = true;
+      state.showNormal = true;
+      state.showAngles = true;
+      state.showProtractor = true;
+      state.showReflected = true;
+      state.showMeter = true;
+      state.protractor = { x: 0, y: 0 };
+      state.meter = { x: 165, y: 95 };
+
+      document.getElementById('laserToggle').checked = true;
+      document.getElementById('normalToggle').checked = true;
+      document.getElementById('anglesToggle').checked = true;
+      document.getElementById('protractorToggle').checked = true;
+      document.getElementById('reflectedToggle').checked = true;
+      document.getElementById('meterToggle').checked = true;
+      document.getElementById('n1Slider').value = 1.00;
+      document.getElementById('n2Slider').value = 1.33;
+      document.getElementById('wavelengthSlider').value = 650;
+
+      setCameraPreset('2d');
+      updateWavelength(650);
+      renderMaterialButtons();
+      syncUI();
+      drawChart();
+      showToast('Đã đặt lại toàn bộ thông số về mặc định');
+    }
+
+    /* =========================================================================
+       5. ENGINE MÔ PHỎNG CANVAS 2D/3D + KÉO THẢ DỤNG CỤ
+    ========================================================================= */
+    const simCanvas = document.getElementById('simCanvas');
+    const ctx = simCanvas.getContext('2d');
+    let canvasW = 800, canvasH = 560;
+    let animTime = 0;
+
+    // Phép chiếu 3D trực quan quanh tâm I (0, 0, 0)
+    function project3D(x, y, z) {
+      const cosY = Math.cos(state.yaw), sinY = Math.sin(state.yaw);
+      const cosP = Math.cos(state.pitch), sinP = Math.sin(state.pitch);
+
+      // Xoay quanh trục Y (Yaw)
+      const x1 = x * cosY - z * sinY;
+      const z1 = x * sinY + z * cosY;
+      // Xoay quanh trục X (Pitch)
+      const y2 = y * cosP - z1 * sinP;
+      const z2 = y * sinP + z1 * cosP;
+
+      const focal = 950;
+      const scale = focal / (focal + z2);
+      return {
+        sx: canvasW / 2 + x1 * scale,
+        sy: canvasH / 2 + y2 * scale,
+        scale
+      };
+    }
+
+    function drawPoly3D(pts, fill, stroke, lineWidth = 1) {
+      ctx.beginPath();
+      pts.forEach((p, idx) => {
+        const pr = project3D(p[0], p[1], p[2]);
+        if (idx === 0) ctx.moveTo(pr.sx, pr.sy);
+        else ctx.lineTo(pr.sx, pr.sy);
+      });
+      ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth; ctx.stroke(); }
+    }
+
+    function distToSegment(px, py, x1, y1, x2, y2) {
+      const dx = x2 - x1, dy = y2 - y1;
+      const lenSq = dx * dx + dy * dy;
+      if (lenSq === 0) return Math.hypot(px - x1, py - y1);
+      let t = ((px - x1) * dx + (py - y1) * dy) / lenSq;
+      t = Math.max(0, Math.min(1, t));
+      return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+    }
+
+    function getLaserRadius() {
+      return Math.min(canvasW, canvasH) * 0.36;
+    }
+
+    function drawSimulation() {
+      // Nội suy mượt góc xoay camera
+      state.yaw += (state.targetYaw - state.yaw) * 0.12;
+      state.pitch += (state.targetPitch - state.pitch) * 0.12;
+
+      ctx.clearRect(0, 0, canvasW, canvasH);
+      const is3D = Math.abs(state.yaw) > 0.01 || Math.abs(state.pitch) > 0.01;
+      const opt = computeOptics();
+      const mat1 = getMaterialInfo(state.n1);
+      const mat2 = getMaterialInfo(state.n2);
+      const laserCol = wavelengthToRGB(state.wavelength);
+
+      const halfW = canvasW * 0.44;
+      const halfH = canvasH * 0.42;
+      const depth = is3D ? 110 : 0;
+
+      // 1. Vẽ nền 2 môi trường
+      if (!is3D) {
+        // Môi trường 1 (trên)
+        ctx.fillStyle = mat1.color;
+        ctx.fillRect(0, 0, canvasW, canvasH / 2);
+        // Môi trường 2 (dưới)
+        ctx.fillStyle = mat2.color;
+        ctx.fillRect(0, canvasH / 2, canvasW, canvasH / 2);
+
+        // Mặt phân cách
+        ctx.strokeStyle = mat2.border;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, canvasH / 2);
+        ctx.lineTo(canvasW, canvasH / 2);
+        ctx.stroke();
+      } else {
+        // Khối 3D cho Môi trường 2 (dưới)
+        const w = halfW, h = halfH, d = depth;
+        // Mặt sau
+        drawPoly3D([[-w,0,d],[w,0,d],[w,h,d],[-w,h,d]], mat2.color, mat2.border, 1);
+        // Mặt đáy
+        drawPoly3D([[-w,h,-d],[w,h,-d],[w,h,d],[-w,h,d]], mat2.color, mat2.border, 1);
+        // Mặt trái & phải
+        drawPoly3D([[-w,0,-d],[-w,0,d],[-w,h,d],[-w,h,-d]], mat2.color, mat2.border, 1);
+        drawPoly3D([[w,0,-d],[w,0,d],[w,h,d],[w,h,-d]], mat2.color, mat2.border, 1);
+        // Mặt phân cách trên (y = 0)
+        drawPoly3D([[-w,0,-d],[w,0,-d],[w,0,d],[-w,0,d]], 'rgba(56, 189, 248, 0.14)', mat2.border, 1.8);
+        // Mặt trước trong suốt
+        drawPoly3D([[-w,0,-d],[w,0,-d],[w,h,-d],[-w,h,-d]], mat2.color, mat2.border, 1.2);
+
+        // Khung nhẹ Môi trường 1 (trên)
+        drawPoly3D([[-w,-h,d],[w,-h,d],[w,0,d],[-w,0,d]], mat1.color, 'rgba(148,163,184,0.18)', 1);
+      }
+
+      // Nhãn tên môi trường & chiết suất
+      ctx.font = '600 12px Inter, sans-serif';
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.85)';
+      ctx.textAlign = 'left';
+      ctx.fillText(`Môi trường 1: ${mat1.name} (n₁ = ${state.n1.toFixed(2)})`, 16, canvasH / 2 - 14);
+      ctx.fillText(`Môi trường 2: ${mat2.name} (n₂ = ${state.n2.toFixed(2)})`, 16, canvasH / 2 + 24);
+
+      const origin = project3D(0, 0, 0);
+
+      // 2. Vẽ pháp tuyến NN'
+      if (state.showNormal) {
+        const topN = project3D(0, -halfH * 0.92, 0);
+        const botN = project3D(0, halfH * 0.92, 0);
+        ctx.save();
+        ctx.setLineDash([6, 6]);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.65)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(topN.sx, topN.sy);
+        ctx.lineTo(botN.sx, botN.sy);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '700 12px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('N', topN.sx + 14, topN.sy + 12);
+        ctx.fillText("N'", botN.sx + 14, botN.sy - 6);
+      }
+
+      // 3. Tính tọa độ các tia sáng
+      const R_laser = getLaserRadius();
+      const rayLen = Math.max(canvasW, canvasH) * 0.55;
+
+      const laserX = -Math.sin(opt.iRad) * R_laser;
+      const laserY = -Math.cos(opt.iRad) * R_laser;
+      const laserPt = project3D(laserX, laserY, 0);
+
+      const reflEnd = project3D(Math.sin(opt.iRad) * rayLen, -Math.cos(opt.iRad) * rayLen, 0);
+      const refrEnd = !opt.isTIR
+        ? project3D(Math.sin(opt.rRad) * rayLen, Math.cos(opt.rRad) * rayLen, 0)
+        : null;
+
+      // Hàm vẽ tia sáng phát sáng + hạt photon chuyển động theo tốc độ c/n
+      function drawRay(p1, p2, intensity, nMedium) {
+        if (intensity <= 0.005) return;
+        const alpha = Math.max(0.12, Math.min(1, intensity));
+        ctx.save();
+        ctx.lineCap = 'round';
+        // Hào quang ngoài
+        ctx.strokeStyle = `rgba(${laserCol.r}, ${laserCol.g}, ${laserCol.b}, ${(alpha * 0.35).toFixed(2)})`;
+        ctx.lineWidth = 9;
+        ctx.beginPath();
+        ctx.moveTo(p1.sx, p1.sy);
+        ctx.lineTo(p2.sx, p2.sy);
+        ctx.stroke();
+        // Lõi tia sáng
+        ctx.strokeStyle = `rgba(${laserCol.r}, ${laserCol.g}, ${laserCol.b}, ${alpha.toFixed(2)})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(p1.sx, p1.sy);
+        ctx.lineTo(p2.sx, p2.sy);
+        ctx.stroke();
+
+        // Hạt photon chuyển động (vận tốc tỉ lệ 1 / nMedium)
+        const dx = p2.sx - p1.sx, dy = p2.sy - p1.sy;
+        const dist = Math.hypot(dx, dy);
+        const speed = 135 / nMedium; // px/s
+        const spacing = 42;
+        const offset = (animTime * speed) % spacing;
+
+        ctx.fillStyle = `rgba(255, 255, 255, ${(alpha * 0.9).toFixed(2)})`;
+        for (let d = offset; d < dist; d += spacing) {
+          const t = d / dist;
+          ctx.beginPath();
+          ctx.arc(p1.sx + dx * t, p1.sy + dy * t, 2.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      if (state.laserOn) {
+        // Tia tới (cường độ 100%)
+        drawRay(laserPt, origin, 1.0, state.n1);
+        // Tia phản xạ một phần (hoặc toàn phần)
+        if (state.showReflected || opt.isTIR) {
+          drawRay(origin, reflEnd, opt.R, state.n1);
+        }
+        // Tia khúc xạ
+        if (!opt.isTIR && refrEnd) {
+          drawRay(origin, refrEnd, opt.T, state.n2);
+        }
+
+        // Điểm sáng tại điểm tới I
+        const grad = ctx.createRadialGradient(origin.sx, origin.sy, 1, origin.sx, origin.sy, 14);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.4, `rgba(${laserCol.r}, ${laserCol.g}, ${laserCol.b}, 0.85)`);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(origin.sx, origin.sy, 14, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 4. Vẽ cung góc & số đo (i, r)
+      if (state.showAngles && state.laserOn) {
+        const arcR = 54;
+        ctx.save();
+        ctx.lineWidth = 2;
+        ctx.font = '700 12px Inter, sans-serif';
+        // Góc tới i
+        if (state.angleDeg > 1) {
+          ctx.strokeStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.arc(origin.sx, origin.sy, arcR, -Math.PI / 2 - opt.iRad, -Math.PI / 2);
+          ctx.stroke();
+          const midI = -Math.PI / 2 - opt.iRad / 2;
+          ctx.fillStyle = '#38bdf8';
+          ctx.textAlign = 'center';
+          ctx.fillText(`i = ${state.angleDeg.toFixed(1)}°`, origin.sx + Math.cos(midI) * (arcR + 24), origin.sy + Math.sin(midI) * (arcR + 18));
+        }
+        // Góc khúc xạ r
+        if (!opt.isTIR && opt.rDeg > 1) {
+          ctx.strokeStyle = '#fbbf24';
+          ctx.beginPath();
+          ctx.arc(origin.sx, origin.sy, arcR, Math.PI / 2 - opt.rRad, Math.PI / 2);
+          ctx.stroke();
+          const midR = Math.PI / 2 - opt.rRad / 2;
+          ctx.fillStyle = '#fbbf24';
+          ctx.textAlign = 'center';
+          ctx.fillText(`r = ${opt.rDeg.toFixed(1)}°`, origin.sx + Math.cos(midR) * (arcR + 26), origin.sy + Math.sin(midR) * (arcR + 20));
+        }
+        ctx.restore();
+      }
+
+      // 5. Vẽ Thước đo độ (Protractor)
+      if (state.showProtractor) {
+        drawProtractor(origin.sx + state.protractor.x, origin.sy + state.protractor.y);
+      }
+
+      // 6. Vẽ Đèn chiếu Laser (kéo được)
+      drawLaserPointer(laserPt.sx, laserPt.sy, Math.atan2(origin.sy - laserPt.sy, origin.sx - laserPt.sx), laserCol.css);
+
+      // 7. Vẽ Cảm biến đo cường độ sáng (Light Meter)
+      if (state.showMeter) {
+        const mx = origin.sx + state.meter.x;
+        const my = origin.sy + state.meter.y;
+        let reading = 0;
+        let label = 'Không có tia';
+        if (state.laserOn) {
+          const dInc = distToSegment(mx, my, laserPt.sx, laserPt.sy, origin.sx, origin.sy);
+          const dRefl = (state.showReflected || opt.isTIR) ? distToSegment(mx, my, origin.sx, origin.sy, reflEnd.sx, reflEnd.sy) : 999;
+          const dRefr = (!opt.isTIR && refrEnd) ? distToSegment(mx, my, origin.sx, origin.sy, refrEnd.sx, refrEnd.sy) : 999;
+
+          const minD = Math.min(dInc, dRefl, dRefr);
+          if (minD < 22) {
+            if (minD === dInc) { reading = 100; label = 'Tia tới'; }
+            else if (minD === dRefr) { reading = opt.T * 100; label = 'Tia khúc xạ'; }
+            else { reading = opt.R * 100; label = 'Tia phản xạ'; }
+          }
+        }
+        drawLightMeter(mx, my, reading, label);
+      }
+    }
+
+    function drawProtractor(cx, cy) {
+      const r = Math.min(canvasW, canvasH) * 0.24;
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      // Vòng tròn trong suốt
+      ctx.fillStyle = 'rgba(241, 245, 249, 0.09)';
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.45)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Vạch chia độ
+      for (let deg = 0; deg < 360; deg += 5) {
+        const rad = (deg - 90) * Math.PI / 180;
+        const isMajor = deg % 30 === 0;
+        const isMid = deg % 10 === 0;
+        const len = isMajor ? 14 : isMid ? 9 : 5;
+        ctx.strokeStyle = isMajor ? 'rgba(248, 250, 252, 0.85)' : 'rgba(203, 213, 225, 0.45)';
+        ctx.lineWidth = isMajor ? 1.5 : 1;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(rad) * (r - len), Math.sin(rad) * (r - len));
+        ctx.lineTo(Math.cos(rad) * r, Math.sin(rad) * r);
+        ctx.stroke();
+
+        if (isMajor) {
+          const displayDeg = deg <= 90 ? deg : deg <= 180 ? 180 - deg : deg <= 270 ? deg - 180 : 360 - deg;
+          ctx.fillStyle = 'rgba(241, 245, 249, 0.85)';
+          ctx.font = '600 10px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(`${displayDeg}°`, Math.cos(rad) * (r - 24), Math.sin(rad) * (r - 24));
+        }
+      }
+
+      // Tâm chữ thập
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.8)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-8, 0); ctx.lineTo(8, 0);
+      ctx.moveTo(0, -8); ctx.lineTo(0, 8);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawLaserPointer(x, y, angle, colorCss) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+
+      // Thân đèn laser
+      ctx.fillStyle = '#334155';
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(-42, -13, 52, 26, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // Đầu phát tia
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(10, -8, 8, 16);
+
+      // Đèn báo trạng thái
+      ctx.fillStyle = state.laserOn ? colorCss : '#64748b';
+      ctx.beginPath();
+      ctx.arc(-14, 0, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Vòng sáng báo có thể kéo
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.arc(-16, 0, 22, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawLightMeter(x, y, reading, label) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Đầu dò cảm biến (tại tâm x,y)
+      ctx.fillStyle = reading > 0 ? '#22c55e' : '#64748b';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Hộp màn hình hiển thị số liệu
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+      ctx.strokeStyle = reading > 0 ? '#38bdf8' : '#64748b';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(14, -26, 108, 52, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 10px Inter, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(label, 22, -10);
+
+      ctx.fillStyle = reading > 0 ? '#38bdf8' : '#e2e8f0';
+      ctx.font = '800 15px Inter, sans-serif';
+      ctx.fillText(`${reading.toFixed(1)}%`, 22, 12);
+
+      ctx.restore();
+    }
+
+    /* =========================================================================
+       6. XỬ LÍ TƯƠNG TÁC KÉO THẢ (CHUỘT & CẢM ỨNG)
+    ========================================================================= */
+    let dragTarget = null;
+    let dragOffset = { x: 0, y: 0 };
+    let lastPointer = { x: 0, y: 0 };
+
+    function getPointerPos(e) {
+      const rect = simCanvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: clientX - rect.left, y: clientY - rect.top };
+    }
+
+    function onPointerDown(e) {
+      const pos = getPointerPos(e);
+      const origin = project3D(0, 0, 0);
+      const opt = computeOptics();
+      const R_laser = getLaserRadius();
+      const laserPt = project3D(-Math.sin(opt.iRad) * R_laser, -Math.cos(opt.iRad) * R_laser, 0);
+
+      // 1. Kiểm tra kéo đèn laser
+      if (Math.hypot(pos.x - laserPt.sx, pos.y - laserPt.sy) < 38) {
+        dragTarget = 'laser';
+        return;
+      }
+
+      // 2. Kiểm tra kéo cảm biến cường độ
+      if (state.showMeter) {
+        const mx = origin.sx + state.meter.x;
+        const my = origin.sy + state.meter.y;
+        if (Math.hypot(pos.x - mx, pos.y - my) < 28 || (pos.x >= mx + 10 && pos.x <= mx + 125 && pos.y >= my - 28 && pos.y <= my + 28)) {
+          dragTarget = 'meter';
+          dragOffset = { x: pos.x - mx, y: pos.y - my };
+          return;
+        }
+      }
+
+      // 3. Kiểm tra kéo thước đo độ
+      if (state.showProtractor) {
+        const px = origin.sx + state.protractor.x;
+        const py = origin.sy + state.protractor.y;
+        const pr = Math.min(canvasW, canvasH) * 0.24;
+        const distP = Math.hypot(pos.x - px, pos.y - py);
+        if (distP < pr && distP > 12) {
+          dragTarget = 'protractor';
+          dragOffset = { x: pos.x - px, y: pos.y - py };
+          return;
+        }
+      }
+
+      // 4. Kéo nền để xoay góc nhìn 3D
+      dragTarget = 'orbit';
+      lastPointer = pos;
+    }
+
+    function onPointerMove(e) {
+      if (!dragTarget) return;
+      if (e.cancelable) e.preventDefault();
+      const pos = getPointerPos(e);
+      const origin = project3D(0, 0, 0);
+
+      if (dragTarget === 'laser') {
+        const dx = origin.sx - pos.x;
+        const dy = origin.sy - pos.y;
+        let deg = Math.atan2(dx, dy) * 180 / Math.PI;
+        deg = Math.max(0, Math.min(89, Math.round(deg * 2) / 2));
+        state.angleDeg = deg;
+        syncUI();
+      } else if (dragTarget === 'meter') {
+        state.meter.x = pos.x - dragOffset.x - origin.sx;
+        state.meter.y = pos.y - dragOffset.y - origin.sy;
+      } else if (dragTarget === 'protractor') {
+        state.protractor.x = pos.x - dragOffset.x - origin.sx;
+        state.protractor.y = pos.y - dragOffset.y - origin.sy;
+      } else if (dragTarget === 'orbit') {
+        const dx = pos.x - lastPointer.x;
+        const dy = pos.y - lastPointer.y;
+        state.targetYaw = Math.max(-0.9, Math.min(0.9, state.targetYaw + dx * 0.006));
+        state.targetPitch = Math.max(-0.45, Math.min(0.75, state.targetPitch + dy * 0.006));
+        lastPointer = pos;
+      }
+    }
+
+    function onPointerUp() {
+      dragTarget = null;
+    }
+
+    simCanvas.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('mousemove', onPointerMove);
+    window.addEventListener('mouseup', onPointerUp);
+    simCanvas.addEventListener('touchstart', onPointerDown, { passive: false });
+    window.addEventListener('touchmove', onPointerMove, { passive: false });
+    window.addEventListener('touchend', onPointerUp);
+
+    /* =========================================================================
+       7. BẢNG GHI SỐ LIỆU & ĐỒ THỊ THỰC NGHIỆM
+    ========================================================================= */
+    function recordMeasurement() {
+      const opt = computeOptics();
+      state.records.push({
+        n1: state.n1,
+        n2: state.n2,
+        i: state.angleDeg,
+        r: opt.isTIR ? null : opt.rDeg,
+        sinI: opt.sinI,
+        sinR: opt.isTIR ? null : opt.sinR,
+        ratio: (!opt.isTIR && opt.sinR > 1e-6) ? (opt.sinI / opt.sinR) : null,
+        note: opt.isTIR ? 'Phản xạ toàn phần' : (state.angleDeg === 0 ? 'Truyền thẳng' : 'Khúc xạ')
+      });
+      renderDataTable();
+      drawChart();
+      showToast(`Đã ghi mẫu đo #${state.records.length} (i = ${state.angleDeg.toFixed(1)}°)`);
+    }
+
+    function deleteRecord(index) {
+      state.records.splice(index, 1);
+      renderDataTable();
+      drawChart();
+    }
+
+    function clearMeasurements() {
+      state.records = [];
+      renderDataTable();
+      drawChart();
+      showToast('Đã xóa toàn bộ bảng số liệu');
+    }
+
+    function renderDataTable() {
+      document.getElementById('recordCount').textContent = state.records.length;
+      const tbody = document.getElementById('dataTableBody');
+      if (state.records.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-slate-400">Chưa có dữ liệu. Hãy điều chỉnh góc tới và nhấn <b>"Ghi kết quả"</b>.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = state.records.map((rec, idx) => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2 px-2.5 font-bold text-slate-500">${idx + 1}</td>
+          <td class="py-2 px-2.5">${rec.n1.toFixed(2)} → ${rec.n2.toFixed(2)}</td>
+          <td class="py-2 px-2.5 font-semibold">${rec.i.toFixed(1)}°</td>
+          <td class="py-2 px-2.5 font-semibold ${rec.r === null ? 'text-rose-600' : 'text-sky-700'}">${rec.r === null ? 'PXTP' : rec.r.toFixed(1) + '°'}</td>
+          <td class="py-2 px-2.5">${rec.sinI.toFixed(3)}</td>
+          <td class="py-2 px-2.5">${rec.sinR === null ? '—' : rec.sinR.toFixed(3)}</td>
+          <td class="py-2 px-2.5 font-bold text-sky-700">${rec.ratio === null ? '—' : rec.ratio.toFixed(3)}</td>
+          <td class="py-2 px-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${rec.r === null ? 'bg-rose-100 text-rose-700' : 'bg-sky-100 text-sky-700'}">${rec.note}</span></td>
+          <td class="py-2 px-2 text-right">
+            <button onclick="deleteRecord(${idx})" class="text-slate-400 hover:text-rose-600 font-bold">✕</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function setChartMode(mode) {
+      state.chartMode = mode;
+      document.getElementById('chartModeSin').className = mode === 'sin'
+        ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-sky-700 shadow-sm transition'
+        : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+      document.getElementById('chartModeAngle').className = mode === 'angle'
+        ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-sky-700 shadow-sm transition'
+        : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+      document.getElementById('chartTitle').textContent = mode === 'sin'
+        ? 'Đồ thị tuyến tính sin(i) theo sin(r)'
+        : 'Đồ thị quan hệ góc khúc xạ r theo góc tới i';
+      drawChart();
+    }
+
+    function drawChart() {
+      const c = document.getElementById('chartCanvas');
+      const parent = c.parentElement;
+      const dpr = window.devicePixelRatio || 1;
+      const w = parent.clientWidth - 16;
+      const h = Math.max(220, parent.clientHeight - 16);
+      c.width = w * dpr;
+      c.height = h * dpr;
+      c.style.width = w + 'px';
+      c.style.height = h + 'px';
+
+      const g = c.getContext('2d');
+      g.scale(dpr, dpr);
+      g.clearRect(0, 0, w, h);
+
+      const pad = { l: 44, r: 18, t: 16, b: 34 };
+      const pw = w - pad.l - pad.r;
+      const ph = h - pad.t - pad.b;
+
+      // Lưới & trục tọa độ
+      g.strokeStyle = '#e2e8f0';
+      g.lineWidth = 1;
+      for (let k = 0; k <= 4; k++) {
+        const x = pad.l + (pw * k) / 4;
+        const y = pad.t + (ph * k) / 4;
+        g.beginPath(); g.moveTo(x, pad.t); g.lineTo(x, pad.t + ph); g.stroke();
+        g.beginPath(); g.moveTo(pad.l, y); g.lineTo(pad.l + pw, y); g.stroke();
+      }
+      g.strokeStyle = '#64748b';
+      g.lineWidth = 1.5;
+      g.beginPath();
+      g.moveTo(pad.l, pad.t);
+      g.lineTo(pad.l, pad.t + ph);
+      g.lineTo(pad.l + pw, pad.t + ph);
+      g.stroke();
+
+      g.fillStyle = '#475569';
+      g.font = '600 10px Inter, sans-serif';
+
+      if (state.chartMode === 'sin') {
+        // Nhãn trục sin(r) (X) và sin(i) (Y)
+        g.textAlign = 'center';
+        g.fillText('sin(r)', pad.l + pw / 2, h - 6);
+        for (let k = 0; k <= 4; k++) {
+          g.fillText((k * 0.25).toFixed(2), pad.l + (pw * k) / 4, pad.t + ph + 14);
+        }
+        g.textAlign = 'right';
+        for (let k = 0; k <= 4; k++) {
+          g.fillText((1 - k * 0.25).toFixed(2), pad.l - 6, pad.t + (ph * k) / 4 + 3);
+        }
+
+        // Đường lý thuyết: sin(i) = (n2/n1) * sin(r)
+        const slope = state.n2 / state.n1;
+        g.save();
+        g.setLineDash([5, 4]);
+        g.strokeStyle = '#0284c7';
+        g.lineWidth = 2;
+        g.beginPath();
+        const maxX = Math.min(1, 1 / slope);
+        const maxY = Math.min(1, slope);
+        g.moveTo(pad.l, pad.t + ph);
+        g.lineTo(pad.l + maxX * pw, pad.t + ph - maxY * ph);
+        g.stroke();
+        g.restore();
+
+        // Các điểm thực nghiệm
+        state.records.forEach(rec => {
+          if (rec.sinR === null) return;
+          const px = pad.l + rec.sinR * pw;
+          const py = pad.t + ph - rec.sinI * ph;
+          g.fillStyle = '#f97316';
+          g.beginPath();
+          g.arc(px, py, 4.5, 0, Math.PI * 2);
+          g.fill();
+          g.strokeStyle = '#ffffff';
+          g.lineWidth = 1.5;
+          g.stroke();
+        });
+      } else {
+        // Đồ thị r theo i (0 - 90°)
+        g.textAlign = 'center';
+        g.fillText('Góc tới i (°)', pad.l + pw / 2, h - 6);
+        for (let k = 0; k <= 3; k++) {
+          g.fillText(`${k * 30}°`, pad.l + (pw * k) / 3, pad.t + ph + 14);
+        }
+        g.textAlign = 'right';
+        for (let k = 0; k <= 3; k++) {
+          g.fillText(`${90 - k * 30}°`, pad.l - 6, pad.t + (ph * k) / 3 + 3);
+        }
+
+        // Đường cong lý thuyết r(i)
+        g.save();
+        g.setLineDash([5, 4]);
+        g.strokeStyle = '#0284c7';
+        g.lineWidth = 2;
+        g.beginPath();
+        let started = false;
+        for (let deg = 0; deg <= 90; deg += 1) {
+          const sR = (state.n1 / state.n2) * Math.sin(deg * Math.PI / 180);
+          if (sR > 1) break;
+          const rDeg = Math.asin(sR) * 180 / Math.PI;
+          const px = pad.l + (deg / 90) * pw;
+          const py = pad.t + ph - (rDeg / 90) * ph;
+          if (!started) { g.moveTo(px, py); started = true; }
+          else g.lineTo(px, py);
+        }
+        g.stroke();
+        g.restore();
+
+        // Đánh dấu góc giới hạn nếu n1 > n2
+        if (state.n1 > state.n2) {
+          const ic = Math.asin(state.n2 / state.n1) * 180 / Math.PI;
+          const px = pad.l + (ic / 90) * pw;
+          g.strokeStyle = '#e11d48';
+          g.setLineDash([3, 3]);
+          g.beginPath(); g.moveTo(px, pad.t); g.lineTo(px, pad.t + ph); g.stroke();
+          g.setLineDash([]);
+          g.fillStyle = '#e11d48';
+          g.textAlign = 'left';
+          g.fillText(`i_gh=${ic.toFixed(1)}°`, Math.min(px + 4, pad.l + pw - 55), pad.t + 14);
+        }
+
+        // Các điểm thực nghiệm
+        state.records.forEach(rec => {
+          if (rec.r === null) return;
+          const px = pad.l + (rec.i / 90) * pw;
+          const py = pad.t + ph - (rec.r / 90) * ph;
+          g.fillStyle = '#f97316';
+          g.beginPath();
+          g.arc(px, py, 4.5, 0, Math.PI * 2);
+          g.fill();
+          g.strokeStyle = '#ffffff';
+          g.lineWidth = 1.5;
+          g.stroke();
+        });
+      }
+    }
+
+    /* =========================================================================
+       8. MODAL: KIẾN THỨC TRỌNG TÂM, GIẢI THÍCH HIỆN TƯỢNG ĐỘNG, TRẮC NGHIỆM
+    ========================================================================= */
+    const QUIZ_DATA = [
+      {
+        q: 'Câu 1: Chiếu tia sáng từ không khí (n₁ = 1,00) vào nước (n₂ = 1,33) với góc tới i = 30°. Góc khúc xạ r xấp xỉ bằng bao nhiêu?',
+        options: ['A. 22,1°', 'B. 30,0°', 'C. 41,7°', 'D. 48,6°'],
+        correct: 0,
+        explain: 'Áp dụng định luật khúc xạ ánh sáng: n₁·sin(i) = n₂·sin(r) ⇒ 1,00·sin(30°) = 1,33·sin(r) ⇒ sin(r) = 0,5 / 1,33 ≈ 0,376 ⇒ r ≈ 22,1°. Vì ánh sáng đi từ môi trường chiết suất nhỏ sang lớn nên r < i.'
+      },
+      {
+        q: 'Câu 2: Hiện tượng phản xạ toàn phần chỉ có thể xảy ra khi nào?',
+        options: [
+          'A. Ánh sáng đi từ môi trường chiết suất nhỏ sang lớn (n₁ < n₂)',
+          'B. Ánh sáng đi từ môi trường chiết suất lớn sang nhỏ (n₁ > n₂) và góc tới i ≥ i_gh',
+          'C. Góc tới i = 0° (vuông góc với mặt phân cách)',
+          'D. Hai môi trường có chiết suất bằng nhau (n₁ = n₂)'
+        ],
+        correct: 1,
+        explain: 'Điều kiện cần là ánh sáng truyền từ môi trường chiết quang hơn sang kém chiết quang hơn (n₁ > n₂), và điều kiện đủ là góc tới i ≥ i_gh với sin(i_gh) = n₂ / n₁.'
+      },
+      {
+        q: 'Câu 3: Khi tia sáng đi từ nước (n = 1,33) sang thủy tinh (n = 1,50), tốc độ truyền ánh sáng sẽ thay đổi như thế nào?',
+        options: [
+          'A. Tăng lên và tia khúc xạ lệch xa pháp tuyến',
+          'B. Không đổi',
+          'C. Giảm đi và tia khúc xạ lệch gần pháp tuyến hơn',
+          'D. Giảm đi và tia khúc xạ lệch xa pháp tuyến hơn'
+        ],
+        correct: 2,
+        explain: 'Theo công thức n = c / v, chiết suất n càng lớn thì tốc độ ánh sáng v càng nhỏ. Khi sang thủy tinh (n₂ > n₁), tốc độ ánh sáng giảm và tia khúc xạ bị bẻ cong lại gần pháp tuyến (r < i).'
+      },
+      {
+        q: 'Câu 4: Tính góc giới hạn phản xạ toàn phần khi ánh sáng truyền từ thủy tinh (n₁ = 1,50) ra không khí (n₂ = 1,00).',
+        options: ['A. 30,0°', 'B. 41,8°', 'C. 48,8°', 'D. 60,0°'],
+        correct: 1,
+        explain: 'Ta có sin(i_gh) = n₂ / n₁ = 1,00 / 1,50 ≈ 0,667 ⇒ i_gh = arcsin(0,667) ≈ 41,8°. Khi i ≥ 41,8°, toàn bộ tia sáng bị phản xạ trở lại thủy tinh.'
+      }
+    ];
+
+    const userQuizAnswers = {};
+
+    function openModal(type) {
+      const backdrop = document.getElementById('modalBackdrop');
+      const title = document.getElementById('modalTitle');
+      const body = document.getElementById('modalBody');
+
+      if (type === 'knowledge') {
+        title.textContent = '📘 Kiến thức trọng tâm: Khúc xạ ánh sáng';
+        body.innerHTML = `
+          <div class="p-3.5 rounded-xl bg-sky-50 border border-sky-200">
+            <h4 class="font-bold text-sky-900 mb-1">1. Khái niệm khúc xạ ánh sáng</h4>
+            <p>Là hiện tượng tia sáng bị gãy khúc (đổi phương đột ngột) tại mặt phân cách khi truyền xiên góc từ môi trường trong suốt này sang môi trường trong suốt khác.</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+            <h4 class="font-bold text-slate-900 mb-1">2. Định luật khúc xạ ánh sáng (Định luật Snell)</h4>
+            <ul class="list-disc pl-5 space-y-1">
+              <li>Tia khúc xạ nằm trong mặt phẳng tới và ở bên kia pháp tuyến so với tia tới.</li>
+              <li>Với hai môi trường trong suốt nhất định, tỉ số giữa sin góc tới (i) và sin góc khúc xạ (r) luôn không đổi:</li>
+            </ul>
+            <div class="my-2 p-2.5 bg-white rounded-lg border border-slate-200 text-center font-extrabold text-sky-700 text-base">
+              n₁ · sin(i) = n₂ · sin(r) &nbsp;&nbsp;hay&nbsp;&nbsp; sin(i) / sin(r) = n₂ / n₁
+            </div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+            <h4 class="font-bold text-slate-900 mb-1">3. Chiết suất &amp; Tốc độ ánh sáng</h4>
+            <p>Chiết suất tuyệt đối <b>n = c / v</b> (với c ≈ 3×10⁸ m/s là tốc độ ánh sáng trong chân không). Chiết suất càng lớn, ánh sáng truyền trong môi trường đó càng chậm.</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200">
+            <h4 class="font-bold text-rose-900 mb-1">4. Phản xạ toàn phần</h4>
+            <p>Xảy ra khi ánh sáng đi từ môi trường chiết suất lớn sang nhỏ (<b>n₁ &gt; n₂</b>) với góc tới lớn hơn hoặc bằng góc giới hạn: <b>sin(i_gh) = n₂ / n₁</b>. Khi đó không còn tia khúc xạ, 100% ánh sáng bị phản xạ trở lại.</p>
+          </div>
+        `;
+      } else if (type === 'explain') {
+        title.textContent = '💡 Giải thích hiện tượng (theo thông số hiện tại)';
+        const opt = computeOptics();
+        const m1 = getMaterialInfo(state.n1).name;
+        const m2 = getMaterialInfo(state.n2).name;
+        let dynamicText = '';
+
+        if (state.angleDeg < 0.1) {
+          dynamicText = `<b>Tia sáng truyền thẳng (i = 0°):</b> Vì tia tới vuông góc với mặt phân cách giữa ${m1} và ${m2}, góc khúc xạ r = 0°. Tia sáng không bị đổi hướng nhưng tốc độ truyền vẫn thay đổi theo tỉ lệ n₁/n₂.`;
+        } else if (Math.abs(state.n1 - state.n2) < 0.005) {
+          dynamicText = `<b>Hai môi trường có cùng chiết suất (n₁ = n₂ = ${state.n1.toFixed(2)}):</b> Môi trường đồng nhất về mặt quang học nên tia sáng truyền thẳng qua mặt phân cách (r = i = ${state.angleDeg.toFixed(1)}°) và không có tia phản xạ.`;
+        } else if (opt.isTIR) {
+          dynamicText = `<b>Đang xảy ra Phản xạ toàn phần!</b> Ánh sáng đi từ ${m1} (n₁ = ${state.n1.toFixed(2)}) sang ${m2} (n₂ = ${state.n2.toFixed(2)}) có n₁ > n₂, và góc tới i = ${state.angleDeg.toFixed(1)}° đã vượt qua góc giới hạn i_gh = ${opt.criticalDeg.toFixed(1)}°. Toàn bộ 100% năng lượng sáng bị phản xạ trở lại ${m1}.`;
+        } else if (state.n1 < state.n2) {
+          dynamicText = `<b>Tia khúc xạ lệch lại GẦN pháp tuyến (r = ${opt.rDeg.toFixed(1)}° &lt; i = ${state.angleDeg.toFixed(1)}°):</b> Vì ánh sáng đi từ ${m1} (n₁ = ${state.n1.toFixed(2)}) sang ${m2} (n₂ = ${state.n2.toFixed(2)}) có chiết suất lớn hơn, tốc độ ánh sáng bị chậm lại (quan sát các hạt photon chuyển động chậm hơn ở phần dưới), làm tia sáng bị bẻ cong về phía pháp tuyến.`;
+        } else {
+          dynamicText = `<b>Tia khúc xạ lệch RA XA pháp tuyến (r = ${opt.rDeg.toFixed(1)}° &gt; i = ${state.angleDeg.toFixed(1)}°):</b> Vì ánh sáng đi từ ${m1} (n₁ = ${state.n1.toFixed(2)}) sang ${m2} (n₂ = ${state.n2.toFixed(2)}) có chiết suất nhỏ hơn, tốc độ ánh sáng tăng lên. Nếu tiếp tục tăng góc tới đến <b>i_gh = ${opt.criticalDeg.toFixed(1)}°</b>, sẽ xảy ra phản xạ toàn phần.`;
+        }
+
+        body.innerHTML = `
+          <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-slate-800">
+            <div class="text-xs font-bold uppercase tracking-wider text-amber-700 mb-1">Phân tích trạng thái hiện tại</div>
+            <p>${dynamicText}</p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <h4 class="font-bold text-slate-900 mb-2">🌍 Liên hệ thực tế</h4>
+            <ul class="list-disc pl-5 space-y-1.5">
+              <li><b>Chiếc đũa bị gãy trong cốc nước:</b> Ánh sáng từ phần đũa chìm dưới nước đi ra không khí bị khúc xạ lệch xa pháp tuyến, khiến mắt ta nhìn thấy ảnh ảo của phần đũa bị nâng lên và lệch vị trí.</li>
+              <li><b>Đáy hồ trông nông hơn thực tế:</b> Do khúc xạ ánh sáng từ nước ra không khí, độ sâu biểu kiến chỉ bằng khoảng 3/4 độ sâu thật.</li>
+              <li><b>Cáp quang viễn thông:</b> Ứng dụng hiện tượng phản xạ toàn phần để truyền tín hiệu ánh sáng đi hàng nghìn km với suy hao cực thấp.</li>
+            </ul>
+          </div>
+        `;
+      } else if (type === 'quiz') {
+        title.textContent = '✅ Trắc nghiệm & Giải thích đáp án';
+        renderQuizInto(body);
+      }
+
+      backdrop.classList.remove('hidden');
+      backdrop.classList.add('flex');
+    }
+
+    function renderQuizInto(container) {
+      let score = 0;
+      let answeredCount = 0;
+      QUIZ_DATA.forEach((item, idx) => {
+        if (userQuizAnswers[idx] !== undefined) {
+          answeredCount++;
+          if (userQuizAnswers[idx] === item.correct) score++;
+        }
+      });
+
+      container.innerHTML = `
+        <div class="flex items-center justify-between bg-sky-50 border border-sky-200 px-4 py-2.5 rounded-xl">
+          <span class="font-semibold text-sky-900">Tiến độ: ${answeredCount}/${QUIZ_DATA.length} câu</span>
+          <span class="font-extrabold text-sky-700">Điểm: ${score}/${QUIZ_DATA.length}</span>
+        </div>
+        ${QUIZ_DATA.map((item, qIdx) => {
+          const chosen = userQuizAnswers[qIdx];
+          const isAnswered = chosen !== undefined;
+          return `
+            <div class="p-4 rounded-xl border border-slate-200 bg-white space-y-2.5">
+              <div class="font-bold text-slate-900">${item.q}</div>
+              <div class="grid grid-cols-1 gap-2">
+                ${item.options.map((optText, oIdx) => {
+                  let cls = 'border-slate-200 hover:border-sky-400 hover:bg-sky-50/50 text-slate-700';
+                  if (isAnswered) {
+                    if (oIdx === item.correct) cls = 'border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold';
+                    else if (oIdx === chosen) cls = 'border-rose-400 bg-rose-50 text-rose-800';
+                    else cls = 'border-slate-100 text-slate-400';
+                  }
+                  return `
+                    <button onclick="selectQuizOption(${qIdx}, ${oIdx})" class="text-left px-3.5 py-2 rounded-xl border text-xs sm:text-sm transition ${cls}">
+                      ${optText}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+              ${isAnswered ? `
+                <div class="mt-2 p-3 rounded-xl text-xs leading-relaxed ${chosen === item.correct ? 'bg-emerald-50 text-emerald-900 border border-emerald-200' : 'bg-amber-50 text-amber-900 border border-amber-200'}">
+                  <b>${chosen === item.correct ? '✓ Chính xác!' : '✕ Chưa đúng.'} Giải thích:</b> ${item.explain}
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('')}
+      `;
+    }
+
+    function selectQuizOption(qIdx, oIdx) {
+      userQuizAnswers[qIdx] = oIdx;
+      renderQuizInto(document.getElementById('modalBody'));
+    }
+
+    function closeModal() {
+      const backdrop = document.getElementById('modalBackdrop');
+      backdrop.classList.add('hidden');
+      backdrop.classList.remove('flex');
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = 'toast-anim bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg border border-slate-700';
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 2600);
+    }
+
+    /* =========================================================================
+       9. KHỞI TẠO & VÒNG LẶP ANIMATION
+    ========================================================================= */
+    function resizeCanvases() {
+      const wrapper = document.getElementById('canvasWrapper');
+      if (!wrapper || wrapper.clientWidth === 0) return;
+      const dpr = window.devicePixelRatio || 1;
+      canvasW = wrapper.clientWidth;
+      canvasH = wrapper.clientHeight;
+      simCanvas.width = canvasW * dpr;
+      simCanvas.height = canvasH * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawChart();
+    }
+
+    let lastFrameTime = performance.now();
+    function animate(now) {
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+      animTime += dt;
+      if (!document.getElementById('labView').classList.contains('hidden')) {
+        drawSimulation();
+      }
+      requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('resize', resizeCanvases);
+    window.onload = function () {
+      renderSubjectNav();
+      renderMaterialButtons();
+      updateWavelength(650);
+      syncUI();
+      resizeCanvases();
+      drawChart();
+      requestAnimationFrame(animate);
+    };
+  </script>
+</body>
+</html>
